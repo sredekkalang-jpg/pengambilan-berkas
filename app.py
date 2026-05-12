@@ -2,7 +2,6 @@ import streamlit as st
 import sqlite3
 import bcrypt
 import pandas as pd
-import cv2
 from pyzbar.pyzbar import decode
 from PIL import Image
 from datetime import datetime
@@ -134,7 +133,7 @@ def delete_all():
 def parse_qr(text, petugas, status):
 
     try:
-        nama,nim,prodi,pelayanan = text.split("|")
+        nama, nim, prodi, pelayanan = text.split("|")
 
         save_scan(
             nama,
@@ -147,7 +146,7 @@ def parse_qr(text, petugas, status):
 
         st.success("✅ Scan Berhasil")
 
-        c1,c2 = st.columns(2)
+        c1, c2 = st.columns(2)
 
         with c1:
             st.info(f"Nama : {nama}")
@@ -167,7 +166,7 @@ def parse_qr(text, petugas, status):
 # SESSION
 # =================================
 if "login" not in st.session_state:
-    st.session_state.login=False
+    st.session_state.login = False
 
 
 # =================================
@@ -185,8 +184,8 @@ if not st.session_state.login:
 
     if st.button("LOGIN"):
 
-        if login(user,pw):
-            st.session_state.login=True
+        if login(user, pw):
+            st.session_state.login = True
             st.rerun()
         else:
             st.error("Login gagal")
@@ -216,15 +215,15 @@ else:
     # =========================
     # LOGOUT
     # =========================
-    if menu=="Logout":
-        st.session_state.login=False
+    if menu == "Logout":
+        st.session_state.login = False
         st.rerun()
 
 
     # =========================
     # SCANNER
     # =========================
-    if menu=="Scanner":
+    if menu == "Scanner":
 
         st.title("📷 Scanner Pengambilan Berkas")
 
@@ -248,15 +247,14 @@ else:
             "Metode Scan",
             [
                 "Upload Gambar",
-                "Kamera Laptop",
-                "Kamera HP (IP Webcam)"
+                "Kamera Browser (HP/Laptop)"
             ]
         )
 
         # ---------------------
-        # upload
+        # Upload Gambar
         # ---------------------
-        if metode=="Upload Gambar":
+        if metode == "Upload Gambar":
 
             file = st.file_uploader(
                 "Upload QR",
@@ -269,24 +267,30 @@ else:
                 result = decode(img)
 
                 if result:
-                    text=result[0].data.decode()
+                    text = result[0].data.decode()
                     parse_qr(
                         text,
                         petugas,
                         status
                     )
                 else:
-                    st.warning(
-                        "QR tidak ditemukan"
-                    )
+                    st.warning("QR tidak ditemukan")
 
         # ---------------------
-        # laptop
+        # Kamera Browser
         # ---------------------
-        elif metode=="Kamera Laptop":
+        elif metode == "Kamera Browser (HP/Laptop)":
+
+            st.info("""
+Buka aplikasi ini langsung dari:
+📱 HP atau 💻 Laptop
+
+Browser akan meminta izin kamera.
+Klik Allow / Izinkan.
+            """)
 
             img = st.camera_input(
-                "Scan dengan webcam laptop"
+                "Scan dengan kamera browser"
             )
 
             if img:
@@ -295,105 +299,21 @@ else:
                 result = decode(image)
 
                 if result:
-                    text=result[0].data.decode()
+                    text = result[0].data.decode()
 
                     parse_qr(
                         text,
                         petugas,
                         status
                     )
-
-        # ---------------------
-        # hp
-        # ---------------------
-        elif metode=="Kamera HP (IP Webcam)":
-
-            st.info("""
-1. buka IP Webcam di HP
-2. klik Start Server
-3. isi URL:
-http://IP_HP:8080/video
-            """)
-
-            ip = st.text_input(
-                "URL HP",
-                "http://10.10.13.142:8080/video"
-            )
-
-            if st.button("Mulai Scan HP"):
-
-                cap = cv2.VideoCapture(ip)
-
-                cap.set(
-                    cv2.CAP_PROP_FRAME_WIDTH,
-                    1280
-                )
-
-                cap.set(
-                    cv2.CAP_PROP_FRAME_HEIGHT,
-                    720
-                )
-
-                frame_box = st.empty()
-
-                frame_count = 0
-
-                while True:
-
-                    ret, frame = cap.read()
-
-                    if not ret:
-                        st.error(
-                            "Tidak bisa konek ke HP"
-                        )
-                        break
-
-                    rgb = cv2.cvtColor(
-                        frame,
-                        cv2.COLOR_BGR2RGB
-                    )
-
-                    frame_box.image(
-                        rgb,
-                        channels="RGB"
-                    )
-
-                    gray = cv2.cvtColor(
-                        frame,
-                        cv2.COLOR_BGR2GRAY
-                    )
-
-                    gray = cv2.GaussianBlur(
-                        gray,
-                        (3,3),
-                        0
-                    )
-
-                    frame_count += 1
-
-                    if frame_count % 3 == 0:
-                        result = decode(gray)
-                    else:
-                        result = []
-
-                    if result:
-
-                        text=result[0].data.decode()
-
-                        parse_qr(
-                            text,
-                            petugas,
-                            status
-                        )
-
-                        cap.release()
-                        break
+                else:
+                    st.warning("QR tidak ditemukan")
 
 
     # =========================
     # DASHBOARD
     # =========================
-    if menu=="Dashboard":
+    if menu == "Dashboard":
 
         st.title("📊 Dashboard Pengambilan Berkas")
 
@@ -402,7 +322,7 @@ http://IP_HP:8080/video
             conn
         )
 
-        if len(df)==0:
+        if len(df) == 0:
             st.warning("Belum ada data")
 
         else:
